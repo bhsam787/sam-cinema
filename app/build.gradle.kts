@@ -12,10 +12,18 @@ android {
         applicationId = "com.sam.cinema"
         minSdk = 23
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
         // Android TVs use ARM chips (many run 32-bit Android even on 64-bit hardware)
-        ndk { abiFilters += listOf("armeabi-v7a") }
+        ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") } // 32- and 64-bit TVs (Haier, Sony, …)
+    }
+
+    signingConfigs {
+        // Kept in the project so every future update installs over the old one (no uninstall needed).
+        create("sam") {
+            storeFile = rootProject.file("signing/sam-cinema.keystore")
+            storePassword = "android"; keyAlias = "androiddebugkey"; keyPassword = "android"
+        }
     }
 
     buildTypes {
@@ -23,7 +31,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("sam")
         }
     }
     compileOptions {

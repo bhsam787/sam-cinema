@@ -206,12 +206,12 @@ fun ImdbBadge(score: String, big: Boolean = false) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        Text("IMDb", color = Color.Black, fontSize = if (big) 12.sp else 9.sp, fontWeight = FontWeight.Black)
-        Text(score, color = Color.Black, fontSize = if (big) 13.sp else 10.sp, fontWeight = FontWeight.Bold)
+        Text("IMDb", color = Color.Black, fontSize = if (big) 13.sp else 11.sp, fontWeight = FontWeight.Black)
+        Text(score, color = Color.Black, fontSize = if (big) 14.sp else 12.sp, fontWeight = FontWeight.Bold)
     }
 }
 
-/** Rotten Tomatoes Tomatometer: red tomato when Fresh (60%+), green splat when Rotten. */
+/** Rotten Tomatoes Tomatometer: red tomato = Fresh (60%+, good), green tomato = Rotten (below 60%). */
 @Composable
 fun RtBadge(score: Int, big: Boolean = false) {
     val fresh = score >= 60
@@ -221,7 +221,32 @@ fun RtBadge(score: Int, big: Boolean = false) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        Box(Modifier.size(if (big) 10.dp else 8.dp).clip(RoundedCornerShape(50)).background(if (fresh) Color(0xFFFA320A) else Color(0xFF0AC855)))
-        Text("$score%", color = Color.White, fontSize = if (big) 13.sp else 10.sp, fontWeight = FontWeight.Bold)
+        androidx.compose.foundation.Image(
+            if (fresh) Tomato.fresh else Tomato.rotten, contentDescription = if (fresh) "Fresh" else "Rotten",
+            modifier = Modifier.size(if (big) 17.dp else 14.dp),
+        )
+        Text("$score%", color = Color.White, fontSize = if (big) 14.sp else 12.sp, fontWeight = FontWeight.Bold)
     }
+}
+
+/** Small tomato drawings (two colours each, so they are drawn as images, not tinted icons). */
+object Tomato {
+    private fun build(body: Color, shine: Color, leaf: Color) =
+        androidx.compose.ui.graphics.vector.ImageVector.Builder("tomato", 24.dp, 24.dp, 24f, 24f).apply {
+            // round body
+            addPath(androidx.compose.ui.graphics.vector.PathParser().parsePathString(
+                "M12,5.5C6.8,5.5 3,9 3,14C3,18.4 7,21.5 12,21.5C17,21.5 21,18.4 21,14C21,9 17.2,5.5 12,5.5Z").toNodes(),
+                fill = androidx.compose.ui.graphics.SolidColor(body))
+            // highlight
+            addPath(androidx.compose.ui.graphics.vector.PathParser().parsePathString(
+                "M7.5,10.5C8.3,9.3 9.6,8.6 10.8,8.4C10.2,9.5 9.2,10.8 7.8,11.6Z").toNodes(),
+                fill = androidx.compose.ui.graphics.SolidColor(shine))
+            // leaves on top
+            addPath(androidx.compose.ui.graphics.vector.PathParser().parsePathString(
+                "M12,2.5L13,5.6L16.5,4.6L14.3,7.2L17.4,8.6L13.6,8.4L12,10.6L10.4,8.4L6.6,8.6L9.7,7.2L7.5,4.6L11,5.6Z").toNodes(),
+                fill = androidx.compose.ui.graphics.SolidColor(leaf))
+        }.build()
+
+    val fresh = build(Color(0xFFFA320A), Color(0x80FFFFFF), Color(0xFF2E9E3A))
+    val rotten = build(Color(0xFF7BC043), Color(0x40FFFFFF), Color(0xFF3B5E1F))
 }
