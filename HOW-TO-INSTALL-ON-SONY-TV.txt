@@ -1,7 +1,7 @@
-SAM CINEMA — install on a Sony (Android TV / Google TV)
+SAM CINEMA — install on an Android TV / Google TV (Sony, Haier, …)
 =======================================================
 
-File: SamCinema-1.1.apk  (about 5 MB)
+File: SamCinema-1.3.apk  (about 5 MB)
 
 IMPORTANT: Sam Cinema plays movies from the DhakaFlix servers (172.16.50.x).
 Those servers only work on internet providers connected to them (BDIX / same ISP network).
@@ -10,19 +10,19 @@ If the DhakaFlix page opens, Sam Cinema will work on that TV.
 
 
 OPTION A — USB stick (easiest)
-1. Copy SamCinema-1.1.apk onto a USB stick and plug it into the TV.
+1. Copy SamCinema-1.3.apk onto a USB stick and plug it into the TV.
 2. On the TV, open the Google Play Store and install a free file manager,
    e.g. "File Commander" or "X-plore File Manager".
 3. Allow it to install apps:
    Settings → Apps → Security & restrictions → Unknown sources → turn ON for that file manager
    (on Google TV: Settings → System → About → tap "Android TV OS build" 7 times first,
     then Settings → Apps → Security & restrictions → Unknown sources).
-4. Open the file manager → USB stick → SamCinema-1.1.apk → Install.
+4. Open the file manager → USB stick → SamCinema-1.3.apk → Install.
 5. Sam Cinema appears in the TV's Apps row (red play-button banner).
 
 OPTION B — "Send files to TV" (no USB stick)
 1. Install the app "Send files to TV" on the TV (Play Store) and on an Android phone.
-2. Send SamCinema-1.1.apk from the phone to the TV, then open it on the TV and install
+2. Send SamCinema-1.3.apk from the phone to the TV, then open it on the TV and install
    (allow Unknown sources for "Send files to TV" when asked).
 
 

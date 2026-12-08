@@ -16,8 +16,10 @@
 package androidx.media3.extractor.mkv;
 
 // Sam Cinema: copy of Media3 1.9.0 MatroskaExtractor (Apache License 2.0) with one change —
-// follow a SeekHead entry that points to a second SeekHead (common in re-muxed WEB files) to find
-// the Cues. Without it those files are reported as unseekable and seek/resume jump to 0.
+// re-muxed WEB files often keep their Tracks and Cues at the END of the file, reachable only
+// through a chain of SeekHeads (2-3 deep). Before the first Cluster we now follow that chain and
+// read the Tracks and Cues from wherever they are. Without it those files play no video/audio
+// (Tracks missing) and/or are reported as unseekable, so seek/resume jump to 0.
 
 import static com.google.common.base.Preconditions.checkArgument;
 import static com.google.common.base.Preconditions.checkNotNull;
@@ -482,10 +484,18 @@ public class SamMatroskaExtractor implements Extractor {
   private boolean seekForCues;
   private long cuesContentPosition = C.INDEX_UNSET;
   private long seekPositionAfterBuildingCues = C.INDEX_UNSET;
+  // Sam Cinema: chained SeekHeads. A file may point SeekHead -> SeekHead -> SeekHead -> Cues.
+  private static final int MAX_SEEK_HEAD_HOPS = 4;
   private long secondarySeekHeadPosition = C.INDEX_UNSET;
   private boolean seekForSecondarySeekHead;
   private boolean readingSecondarySeekHead;
-  private boolean visitedSecondarySeekHead;
+  private int seekHeadHops;
+  private final List<Long> visitedSeekHeadPositions = new ArrayList<>();
+  // Sam Cinema: Tracks element placed after the first Cluster.
+  private long tracksContentPosition = C.INDEX_UNSET;
+  private boolean seenTracks;
+  private boolean seekForTracks;
+  private boolean readingTracksAfterSeek;
   private long clusterTimecodeUs = C.TIME_UNSET;
 
   // Reading state.
@@ -812,21 +822,8 @@ public class SamMatroskaExtractor implements Extractor {
         break;
       case ID_CLUSTER:
         if (!sentSeekMap) {
-          // We need to build cues before parsing the cluster.
-          if (seekForCuesEnabled && cuesContentPosition != C.INDEX_UNSET) {
-            // We know where the Cues element is located. Seek to request it.
-            seekForCues = true;
-          } else if (seekForCuesEnabled
-              && secondarySeekHeadPosition != C.INDEX_UNSET
-              && !visitedSecondarySeekHead) {
-            visitedSecondarySeekHead = true;
-            seekForSecondarySeekHead = true;
-          } else {
-            // We don't know where the Cues element is located. It's most likely omitted. Allow
-            // playback, but disable seeking.
-            extractorOutput.seekMap(new SeekMap.Unseekable(durationUs));
-            sentSeekMap = true;
-          }
+          // We need Tracks and Cues before parsing the cluster.
+          planHeaderSeek();
         }
         break;
       case ID_BLOCK_GROUP:
@@ -876,19 +873,18 @@ public class SamMatroskaExtractor implements Extractor {
         }
         if (seekEntryId == ID_CUES) {
           cuesContentPosition = seekEntryPosition;
-        } else if (seekEntryId == ID_SEEK_HEAD && secondarySeekHeadPosition == C.INDEX_UNSET) {
+        } else if (seekEntryId == ID_TRACKS) {
+          tracksContentPosition = seekEntryPosition;
+        } else if (seekEntryId == ID_SEEK_HEAD
+            && secondarySeekHeadPosition == C.INDEX_UNSET
+            && !visitedSeekHeadPositions.contains(seekEntryPosition)) {
           secondarySeekHeadPosition = seekEntryPosition;
         }
         break;
       case ID_SEEK_HEAD:
         if (readingSecondarySeekHead) {
           readingSecondarySeekHead = false;
-          if (seekForCuesEnabled && cuesContentPosition != C.INDEX_UNSET) {
-            seekForCues = true;
-          } else {
-            extractorOutput.seekMap(new SeekMap.Unseekable(durationUs));
-            sentSeekMap = true;
-          }
+          planHeaderSeek();
         }
         break;
       case ID_CUES:
@@ -1075,6 +1071,11 @@ public class SamMatroskaExtractor implements Extractor {
 
         if (mayBeSendFormatsEarly) {
           maybeEndTracks();
+        }
+        seenTracks = true;
+        if (readingTracksAfterSeek) {
+          readingTracksAfterSeek = false;
+          planHeaderSeek();
         }
         break;
       default:
@@ -2094,10 +2095,55 @@ public class SamMatroskaExtractor implements Extractor {
    * @param currentPosition Current position of the input.
    * @return Whether the seek position was updated.
    */
+  /**
+   * Sam Cinema: decides what to read next before the first Cluster can be parsed. Called at the
+   * first Cluster and again after each element we jumped to (a SeekHead or Tracks) has been read.
+   */
+  private void planHeaderSeek() {
+    if (sentSeekMap) {
+      return;
+    }
+    boolean canFollowSeekHead =
+        secondarySeekHeadPosition != C.INDEX_UNSET && seekHeadHops < MAX_SEEK_HEAD_HOPS;
+    if (!seenTracks && tracksContentPosition != C.INDEX_UNSET) {
+      // Tracks live after the first Cluster: without them nothing can be played.
+      seekForTracks = true;
+    } else if (seekForCuesEnabled
+        && (cuesContentPosition == C.INDEX_UNSET || !seenTracks)
+        && canFollowSeekHead) {
+      // Still missing Cues or Tracks: follow the next SeekHead in the chain.
+      seekForSecondarySeekHead = true;
+    } else if (seekForCuesEnabled && cuesContentPosition != C.INDEX_UNSET) {
+      // We know where the Cues element is located. Seek to request it.
+      seekForCues = true;
+    } else {
+      // We don't know where the Cues element is located. It's most likely omitted. Allow
+      // playback, but disable seeking.
+      checkNotNull(extractorOutput).seekMap(new SeekMap.Unseekable(durationUs));
+      sentSeekMap = true;
+    }
+  }
+
   private boolean maybeSeekForCues(PositionHolder seekPosition, long currentPosition) {
+    if (seekForTracks) {
+      if (seekPositionAfterBuildingCues == C.INDEX_UNSET) {
+        seekPositionAfterBuildingCues = currentPosition;
+      }
+      seekPosition.position = tracksContentPosition;
+      tracksContentPosition = C.INDEX_UNSET;
+      seekForTracks = false;
+      readingTracksAfterSeek = true;
+      return true;
+    }
     if (seekForSecondarySeekHead) {
-      seekPositionAfterBuildingCues = currentPosition;
+      // Remember where playback really starts (the first cluster), not an intermediate SeekHead.
+      if (seekPositionAfterBuildingCues == C.INDEX_UNSET) {
+        seekPositionAfterBuildingCues = currentPosition;
+      }
       seekPosition.position = secondarySeekHeadPosition;
+      visitedSeekHeadPositions.add(secondarySeekHeadPosition);
+      secondarySeekHeadPosition = C.INDEX_UNSET;
+      seekHeadHops++;
       seekForSecondarySeekHead = false;
       readingSecondarySeekHead = true;
       return true;

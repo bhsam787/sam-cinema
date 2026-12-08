@@ -12,8 +12,8 @@ android {
         applicationId = "com.sam.cinema"
         minSdk = 23
         targetSdk = 34
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 4
+        versionName = "1.3"
         // Android TVs use ARM chips (many run 32-bit Android even on 64-bit hardware)
         ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") } // 32- and 64-bit TVs (Haier, Sony, …)
     }
