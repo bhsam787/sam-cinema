@@ -26,6 +26,18 @@ OPTION B — "Send files to TV" (no USB stick)
    (allow Unknown sources for "Send files to TV" when asked).
 
 
+ALREADY HAVE AN OLDER SAM CINEMA?
+Just install this file over it (same steps as above) — no need to uninstall.
+Your Recently Watched list and resume points are kept.
+
+
+UPDATES — this is the last time you install by hand
+From 1.5 on, Sam Cinema updates itself: when a new version is out it shows
+"Update available" → press "Update now". You can also press "Updates" on the home screen.
+The first time, the TV asks to allow "Install unknown apps" for Sam Cinema → turn it ON,
+press Back, and the update continues. After that it won't ask again.
+
+
 Remote control
 - OK: play / pause        ◀ ▶: skip 10 s (hold to go faster)        ▲ ▼: show controls
 - In the player: Audio (switch language), Subtitles (incl. "Search online…"), Speed, Picture
