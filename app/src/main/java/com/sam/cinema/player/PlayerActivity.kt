@@ -19,9 +19,10 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.windowInsetsPadding
+import com.sam.cinema.ui.fullScreen
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -162,11 +163,7 @@ class PlayerActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-        WindowInsetsControllerCompat(window, window.decorView).apply {
-            hide(WindowInsetsCompat.Type.systemBars())
-            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        }
+        fullScreen(intoCutout = true)
 
         urls = Pending.urls; names = Pending.names; serverSubs = Pending.subs
         index = intent.getIntExtra("index", 0)
@@ -210,7 +207,12 @@ class PlayerActivity : ComponentActivity() {
         }
         applySubScale()
         val overlay = ComposeView(this).apply {
-            setContent { SamTheme { PlayerOverlay(ui, this@PlayerActivity) } }
+            // The picture may use the notch strip; the buttons and text stay clear of it.
+            setContent { SamTheme {
+                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.windowInsetsPadding(WindowInsets.displayCutout)) {
+                    PlayerOverlay(ui, this@PlayerActivity)
+                }
+            } }
         }
         setContentView(FrameLayout(this).apply {
             setBackgroundColor(android.graphics.Color.BLACK)
@@ -560,6 +562,17 @@ class PlayerActivity : ComponentActivity() {
                 .onFailure { flash("Couldn't download that subtitle") }
             ui.subLoadingId = null
         }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) fullScreen(intoCutout = true) // bars can come back after a dialog or the swipe
+    }
+
+    /** Pinch on a phone: spread = fill the screen (crop edges), pinch together = whole picture. */
+    fun pinchScale(fill: Boolean) {
+        val s = if (fill) AspectRatioFrameLayout.RESIZE_MODE_ZOOM else AspectRatioFrameLayout.RESIZE_MODE_FIT
+        if (s != ui.scale) { setScale(s); flash(if (fill) "Zoom: fill screen" else "Fit: whole picture") }
     }
 
     fun flash(msg: String) {

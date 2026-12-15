@@ -72,6 +72,7 @@ import com.sam.cinema.data.Titles
 import com.sam.cinema.ui.C
 import com.sam.cinema.ui.Glyphs
 import com.sam.cinema.ui.Pill
+import com.sam.cinema.ui.onPinch
 import com.sam.cinema.ui.onTap
 import com.sam.cinema.ui.remoteFriendlyTextField
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -89,7 +90,8 @@ fun PlayerOverlay(ui: PlayerUi, a: PlayerActivity) {
     }
 
     // Touch (phones): tap = show / hide controls (or close a panel), double-tap the left / right
-    // third = -10 s / +10 s, double-tap the middle = pause / play. Buttons handle their own taps.
+    // third = -10 s / +10 s, double-tap the middle = pause / play, pinch = zoom to fill / fit.
+    // Buttons handle their own taps.
     Box(Modifier.fillMaxSize().pointerInput(Unit) {
         detectTapGestures(
             onTap = {
@@ -108,7 +110,7 @@ fun PlayerOverlay(ui: PlayerUi, a: PlayerActivity) {
                 }
             },
         )
-    }) {
+    }.onPinch { a.pinchScale(it) }) {
         if (ui.buffering && ui.error == null) Spinner(Modifier.align(Alignment.Center))
 
         ui.error?.let { err ->

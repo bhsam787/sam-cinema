@@ -19,6 +19,7 @@ import com.sam.cinema.ui.FolderScreen
 import com.sam.cinema.ui.HomeScreen
 import com.sam.cinema.ui.SamTheme
 import com.sam.cinema.ui.SearchScreen
+import com.sam.cinema.ui.fullScreen
 
 sealed interface Route {
     data object Home : Route
@@ -41,7 +42,13 @@ class Nav(private val stack: SnapshotStateList<Route>) {
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        fullScreen()
         setContent { SamTheme { App() } }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) fullScreen()
     }
 }
 

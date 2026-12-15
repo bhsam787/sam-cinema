@@ -43,10 +43,13 @@ One-time setup on the Mac:
 2. Save it in the Mac's Keychain (it asks you to paste the token):
    `security add-generic-password -a sam-cinema -s github-token -w`
 
-Every release:
-1. In `app/build.gradle.kts` raise `versionCode` (+1) and `versionName`.
-2. Write what's new in `release-notes.md` (short lines starting with `- `; shown on the TV).
-3. `./release.sh`
+Every release (after committing your changes):
+```bash
+./release.sh        # raises the version (1.5 -> 1.6), shows the notes, press Enter
+./release.sh 2.0    # same, but you choose the version name
+```
+It drafts `release-notes.md` from your commit messages (press `e` to edit them; friends see this text),
+commits and pushes the version change, builds, publishes the GitHub Release and checks that it downloads.
 
 Releases are public (the repo is public). Only someone with your token can publish one, and Android
 only installs an update signed with the same key as the app already on the TV.
