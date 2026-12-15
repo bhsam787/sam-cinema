@@ -32,3 +32,21 @@ and open it on the TV with a file manager (allow "Install unknown apps" for that
 ## Storage
 Nothing is downloaded to the TV: videos stream, posters are kept in memory only, subtitles are deleted after playback.
 The app itself is ~60 MB (it carries the VLC engine for 32- and 64-bit TVs).
+
+## Releasing updates (friends get them in the app)
+Sam Cinema 1.5+ checks this repo's latest GitHub Release when it opens and offers **Update now**,
+then Android's own **Install** screen. The first time, Android asks to allow Sam Cinema to install apps.
+
+One-time setup on the Mac:
+1. github.com → Settings → Developer settings → Personal access tokens → **Fine-grained tokens** → Generate.
+   Repository access: **Only select repositories → sam-cinema**. Permissions: **Contents → Read and write**.
+2. Save it in the Mac's Keychain (it asks you to paste the token):
+   `security add-generic-password -a sam-cinema -s github-token -w`
+
+Every release:
+1. In `app/build.gradle.kts` raise `versionCode` (+1) and `versionName`.
+2. Write what's new in `release-notes.md` (short lines starting with `- `; shown on the TV).
+3. `./release.sh`
+
+Releases are public (the repo is public). Only someone with your token can publish one, and Android
+only installs an update signed with the same key as the app already on the TV.

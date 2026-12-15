@@ -468,6 +468,17 @@ class PlayerActivity : ComponentActivity() {
         handler.postDelayed(applySeek, 650)
     }
 
+    /** Jump to a position (touch: tap / drag on the seek bar). Applied once the finger stops. */
+    fun seekTo(positionMs: Long) {
+        val len = player.duration
+        val target = positionMs.coerceIn(0, if (len > 0) (len - 2000).coerceAtLeast(0) else Long.MAX_VALUE)
+        ui.interaction++
+        pendingSeek = target
+        ui.seekPreview = target
+        handler.removeCallbacks(applySeek)
+        handler.postDelayed(applySeek, 650)
+    }
+
     fun playNext() { if (ui.hasNext) load(index + 1, fromStart = true) }
 
     fun retry() {

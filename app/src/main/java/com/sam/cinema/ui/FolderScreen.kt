@@ -113,7 +113,11 @@ private fun BrowseGrid(route: Route.Folder, items: List<Entry>, nav: Nav) {
             else b.sortedWith(compareBy(Titles.natural) { it.name })
         }
     }
-    val ownTitles = remember(items) { dirs.filter { !Catalog.isBucket(it.name) }.sortedByDescending { it.modified } }
+    val ownTitles = remember(items) {
+        val titles = dirs.filter { !Catalog.isBucket(it.name) }
+        if (Catalog.categoryOf(route.url)?.keepOrder == true) Catalog.inRankOrder(titles) // IMDb Top 250: #1, #2, #3…
+        else titles.sortedByDescending { it.modified }
+    }
     val grouped = buckets.isNotEmpty() && buckets.size * 2 >= dirs.size
     var chip by remember { mutableStateOf(route.chip ?: if (grouped) LATEST else null) }
     var shown by remember { mutableStateOf<List<Entry>?>(if (grouped) null else ownTitles) }
@@ -341,7 +345,7 @@ private fun EpisodeRow(index: Int, e: Entry, ver: Int, onClick: () -> Unit) {
     val shape = RoundedCornerShape(10.dp)
     Surface(
         onClick = onClick,
-        modifier = Modifier.widthIn(max = 900.dp).fillMaxWidth(),
+        modifier = Modifier.widthIn(max = 900.dp).fillMaxWidth().onTap(onClick),
         shape = ClickableSurfaceDefaults.shape(shape),
         colors = ClickableSurfaceDefaults.colors(containerColor = Color(0x22FFFFFF), focusedContainerColor = C.surfaceHi),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.02f),

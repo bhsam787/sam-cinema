@@ -60,5 +60,6 @@ private fun App() {
                 is Route.Folder -> FolderScreen(route, nav)
             }
         }
+        com.sam.cinema.ui.UpdatePrompt()
     }
 }

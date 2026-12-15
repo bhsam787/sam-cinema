@@ -13,6 +13,7 @@ class SamApp : Application(), ImageLoaderFactory {
         super.onCreate()
         Store.init(this)
         Subtitles.clearCache(this) // leftovers from a crash, if any
+        com.sam.cinema.data.Updater.cleanup(this) // an update APK, once installed (or abandoned)
         com.sam.cinema.data.SearchIndex.ensure(delayMs = 15_000) // after the home screen has settled
     }
 

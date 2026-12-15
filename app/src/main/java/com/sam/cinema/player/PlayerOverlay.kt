@@ -72,7 +72,11 @@ import com.sam.cinema.data.Titles
 import com.sam.cinema.ui.C
 import com.sam.cinema.ui.Glyphs
 import com.sam.cinema.ui.Pill
+import com.sam.cinema.ui.onTap
 import com.sam.cinema.ui.remoteFriendlyTextField
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import kotlinx.coroutines.delay
 import java.text.DateFormat
 import java.util.Date
@@ -84,7 +88,27 @@ fun PlayerOverlay(ui: PlayerUi, a: PlayerActivity) {
         if (ui.controls && ui.panel == null && ui.playing) { delay(8000); ui.controls = false }
     }
 
-    Box(Modifier.fillMaxSize()) {
+    // Touch (phones): tap = show / hide controls (or close a panel), double-tap the left / right
+    // third = -10 s / +10 s, double-tap the middle = pause / play. Buttons handle their own taps.
+    Box(Modifier.fillMaxSize().pointerInput(Unit) {
+        detectTapGestures(
+            onTap = {
+                when {
+                    ui.panel != null -> ui.panel = null
+                    ui.controls -> ui.controls = false
+                    else -> a.showControls()
+                }
+            },
+            onDoubleTap = { p ->
+                ui.interaction++
+                when {
+                    p.x < size.width / 3f -> a.seekBy(-10_000)
+                    p.x > size.width * 2f / 3f -> a.seekBy(10_000)
+                    else -> a.togglePlay()
+                }
+            },
+        )
+    }) {
         if (ui.buffering && ui.error == null) Spinner(Modifier.align(Alignment.Center))
 
         ui.error?.let { err ->
@@ -145,13 +169,17 @@ private fun Spinner(modifier: Modifier) {
 
 @Composable
 private fun Controls(ui: PlayerUi, a: PlayerActivity) {
+    // Phones are narrower than a TV (TVs are ~960 dp wide): smaller margins, and no −10s / +10s
+    // buttons there (double-tap left / right does that), so the row still fits.
+    val compact = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 900
+    val side = if (compact) 20.dp else 48.dp
     val playFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { playFocus.requestFocus() } }
     Box(Modifier.fillMaxSize()) {
         // top: title
         Column(
             Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xCC000000), Color.Transparent)))
-                .padding(start = 48.dp, end = 48.dp, top = 28.dp, bottom = 40.dp)
+                .padding(start = side, end = side, top = 28.dp, bottom = 40.dp)
         ) {
             Text(ui.title, color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (ui.label.isNotEmpty()) Text(ui.label, color = C.dim, fontSize = 16.sp)
@@ -160,14 +188,16 @@ private fun Controls(ui: PlayerUi, a: PlayerActivity) {
         Column(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                 .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xE6000000))))
-                .padding(start = 48.dp, end = 48.dp, top = 60.dp, bottom = 28.dp),
+                .padding(start = side, end = side, top = 60.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             SeekBar(ui, a, focusable = true)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 RoundButton(if (ui.playing) Glyphs.Pause else Icons.Filled.PlayArrow, { a.togglePlay() }, Modifier.focusRequester(playFocus))
-                TextButton("−10s") { a.seekBy(-10_000) }
-                TextButton("+10s") { a.seekBy(10_000) }
+                if (!compact) {
+                    TextButton("−10s") { a.seekBy(-10_000) }
+                    TextButton("+10s") { a.seekBy(10_000) }
+                }
                 if (ui.hasNext) Pill("Next episode", { a.playNext() }, icon = Glyphs.SkipNext)
                 Spacer(Modifier.weight(1f))
                 Pill("Audio", { ui.panel = Panel.Audio }, icon = Glyphs.Audio)
@@ -201,6 +231,16 @@ private fun SeekBar(ui: PlayerUi, a: PlayerActivity, focusable: Boolean) {
             }
         }
         .focusable()
+        // Touch: tap or drag along the bar to seek (applied when the finger stops, like ◀ ▶).
+        .pointerInput(Unit) {
+            detectTapGestures { p -> if (ui.length > 0) a.seekTo((p.x / size.width * ui.length).toLong()) }
+        }
+        .pointerInput(Unit) {
+            detectHorizontalDragGestures { change, _ ->
+                change.consume()
+                if (ui.length > 0) a.seekTo((change.position.x / size.width * ui.length).toLong())
+            }
+        }
     Column(mod, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(Modifier.fillMaxWidth().height(if (focused) 8.dp else 5.dp).clip(RoundedCornerShape(4.dp)).background(Color(0x55FFFFFF))) {
             Box(Modifier.fillMaxWidth(frac).fillMaxHeight().background(C.accent))
@@ -221,7 +261,7 @@ private fun SeekBar(ui: PlayerUi, a: PlayerActivity, focusable: Boolean) {
 @Composable
 private fun RoundButton(icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Surface(
-        onClick = onClick, modifier = modifier.size(52.dp),
+        onClick = onClick, modifier = modifier.size(52.dp).onTap(onClick),
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(50)),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = Color(0x33FFFFFF), contentColor = Color.White,
@@ -234,7 +274,7 @@ private fun RoundButton(icon: ImageVector, onClick: () -> Unit, modifier: Modifi
 @Composable
 private fun TextButton(text: String, onClick: () -> Unit) {
     Surface(
-        onClick = onClick, modifier = Modifier.height(44.dp),
+        onClick = onClick, modifier = Modifier.height(44.dp).onTap(onClick),
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(50)),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = Color(0x33FFFFFF), contentColor = Color.White,
@@ -369,7 +409,8 @@ private fun OnlineSubtitles(ui: PlayerUi, a: PlayerActivity, f: FocusRequester) 
             val shape = RoundedCornerShape(10.dp)
             Surface(
                 onClick = { a.downloadSubtitle(r) },
-                modifier = Modifier.fillMaxWidth().let { if (r == ui.subResults?.firstOrNull()) it.focusRequester(firstResult) else it },
+                modifier = Modifier.fillMaxWidth().onTap({ a.downloadSubtitle(r) })
+                    .let { if (r == ui.subResults?.firstOrNull()) it.focusRequester(firstResult) else it },
                 shape = ClickableSurfaceDefaults.shape(shape),
                 colors = ClickableSurfaceDefaults.colors(containerColor = Color(0x14FFFFFF), focusedContainerColor = C.surfaceHi, contentColor = C.text, focusedContentColor = Color.White),
                 scale = ClickableSurfaceDefaults.scale(focusedScale = 1.02f),
@@ -407,7 +448,7 @@ private fun Option(
     val shape = RoundedCornerShape(10.dp)
     Surface(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth().let { if (focus != null) it.focusRequester(focus) else it },
+        modifier = Modifier.fillMaxWidth().onTap(onClick).let { if (focus != null) it.focusRequester(focus) else it },
         shape = ClickableSurfaceDefaults.shape(shape),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = if (accent) Color(0x33FF4D5A) else Color.Transparent, contentColor = C.text,

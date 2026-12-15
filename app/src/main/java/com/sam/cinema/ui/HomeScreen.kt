@@ -29,6 +29,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -108,7 +109,8 @@ private object HomeCache {
 
     /** The 10 newest titles across every category. */
     fun featured(): List<Pair<Entry, Category>> =
-        Catalog.categories.flatMap { c -> rows[c.url].orEmpty().take(10).map { it to c } }
+        // Ranked lists (IMDb Top 250) start with classics, not new arrivals: keep them out of the banner.
+        Catalog.categories.filter { !it.keepOrder }.flatMap { c -> rows[c.url].orEmpty().take(10).map { it to c } }
             .distinctBy { it.first.url }
             .sortedByDescending { it.first.modified }
             .take(10)
@@ -279,7 +281,9 @@ private fun Hero(nav: Nav) {
         if (featured != null) asked = true
     }
 
-    Box(Modifier.fillMaxWidth().height(400.dp)) {
+    // 400 dp on a TV (540 dp tall); a bit less on a phone held sideways so the rows still show.
+    val heroHeight = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.8f).dp.coerceAtMost(400.dp)
+    Box(Modifier.fillMaxWidth().height(heroHeight)) {
         if (backdrop != null) AsyncImage(
             model = img(backdrop, ImgSize.WIDE_W, ImgSize.WIDE_H), contentDescription = null, contentScale = ContentScale.Crop,
             modifier = Modifier.align(Alignment.TopEnd).fillMaxWidth(0.68f).fillMaxHeight(),
@@ -296,6 +300,8 @@ private fun Hero(nav: Nav) {
                     icon = Icons.Filled.Search, modifier = restoreFocus("pill:search"))
                 Pill("Categories", { HomeCache.lastFocusKey = "pill:categories"; nav.go(Route.Categories) },
                     icon = Icons.Filled.List, modifier = restoreFocus("pill:categories"))
+                Pill(if (UpdateUi.checking) "Checking…" else "Updates", { scope.launch { UpdateUi.checkNow(ctx) } },
+                    icon = Icons.Filled.Refresh)
             }
             Spacer(Modifier.height(56.dp))
             if (featured != null) {

@@ -167,6 +167,7 @@ object Posters {
         }
 }
 
+/** [keepOrder]: a ranked list ("001. …", "002. …"): shown in rank order with #1, #2… badges, not newest first. */
 data class Category(val title: String, val url: String, val series: Boolean = false, val keepOrder: Boolean = false)
 
 object Catalog {
@@ -176,7 +177,7 @@ object Catalog {
         Category("English Movies 1080p", "http://172.16.50.14/DHAKA-FLIX-14/English%20Movies%20%281080p%29/"),
         Category("TV & Web Series", "http://172.16.50.12/DHAKA-FLIX-12/TV-WEB-Series/", series = true),
         Category("Hindi Movies", "http://172.16.50.14/DHAKA-FLIX-14/Hindi%20Movies/"),
-        Category("IMDb Top 250", "http://172.16.50.14/DHAKA-FLIX-14/IMDb%20Top-250%20Movies/"),
+        Category("IMDb Top 250", "http://172.16.50.14/DHAKA-FLIX-14/IMDb%20Top-250%20Movies/", keepOrder = true),
         Category("Korean Series", "http://172.16.50.14/DHAKA-FLIX-14/KOREAN%20TV%20%26%20WEB%20Series/", series = true),
         Category("South Indian Movies", "http://172.16.50.14/DHAKA-FLIX-14/SOUTH%20INDIAN%20MOVIES/South%20Movies/"),
         Category("South Hindi Dubbed", "http://172.16.50.14/DHAKA-FLIX-14/SOUTH%20INDIAN%20MOVIES/Hindi%20Dubbed/"),
@@ -199,8 +200,21 @@ object Catalog {
      */
     fun isBucket(name: String): Boolean = Txt.bucketYear(name) != null || Txt.yearIn(name) == null
 
-    /** Newest titles under a category: looks inside the most recently updated group folders. */
-    suspend fun rowItems(cat: Category, limit: Int = 40): List<Entry> = latestUnder(cat.url, limit)
+    /** Newest titles under a category (or the top of a ranked list): looks inside the most recently updated group folders. */
+    suspend fun rowItems(cat: Category, limit: Int = 40): List<Entry> =
+        if (cat.keepOrder) inRankOrder(H5ai.list(cat.url).filter { it.isDir && !isBucket(it.name) }).take(limit)
+        else latestUnder(cat.url, limit)
+
+    /** Rank of a title folder in a ranked list (IMDb Top 250), from its own URL; null elsewhere. */
+    fun rankOf(folderUrl: String): Int? {
+        if (categoryOf(folderUrl)?.keepOrder != true) return null
+        val name = URLDecoder.decode(folderUrl.trimEnd('/').substringAfterLast('/').replace("+", "%2B"), "UTF-8")
+        return Titles.rank(name)
+    }
+
+    /** Ranked titles first (1, 2, 3…), anything without a rank after them, A–Z. */
+    fun inRankOrder(titles: List<Entry>): List<Entry> =
+        titles.sortedWith(compareBy<Entry>({ Titles.rank(it.name) ?: Int.MAX_VALUE }, { Titles.clean(it.name).lowercase() }))
 
     suspend fun latestUnder(url: String, limit: Int, depth: Int = 0): List<Entry> = coroutineScope {
         val dirs = H5ai.list(url).filter { it.isDir }

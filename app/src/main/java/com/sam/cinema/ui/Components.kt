@@ -68,14 +68,15 @@ fun PosterCard(
         }
     }
     LaunchedEffect(folderUrl) { if (poster == null) poster = Posters.posterFor(folderUrl) }
-    val title = remember(name) { Titles.clean(name) }
+    val rank = remember(folderUrl) { com.sam.cinema.data.Catalog.rankOf(folderUrl) }
+    val title = remember(name, rank) { Titles.clean(if (rank != null) Titles.withoutRank(name) else name) }
     val year = remember(name) { Titles.year(name) }
 
     Column(modifier.width(width)) {
         Surface(
             onClick = onClick,
             onLongClick = onLongClick,
-            modifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f).onFocusChanged { focused = it.isFocused },
+            modifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f).onFocusChanged { focused = it.isFocused }.onTap(onClick, onLongClick),
             shape = ClickableSurfaceDefaults.shape(cardShape),
             colors = ClickableSurfaceDefaults.colors(containerColor = C.surface, focusedContainerColor = C.surface),
             scale = ClickableSurfaceDefaults.scale(focusedScale = 1.08f),
@@ -99,6 +100,7 @@ fun PosterCard(
                         r.rt?.let { RtBadge(it) }
                     }
                 }
+                if (rank != null) RankBadge(rank, Modifier.align(Alignment.TopEnd).padding(6.dp))
                 if (progress != null) Box(
                     Modifier.align(Alignment.BottomStart).fillMaxWidth().height(4.dp).background(Color(0x99000000))
                 ) {
@@ -123,7 +125,7 @@ fun PosterCard(
 fun FolderTile(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Surface(
         onClick = onClick,
-        modifier = modifier.height(90.dp),
+        modifier = modifier.height(90.dp).onTap(onClick),
         shape = ClickableSurfaceDefaults.shape(cardShape),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = C.surface, focusedContainerColor = C.accent,
@@ -152,7 +154,7 @@ fun Pill(
     val shape = RoundedCornerShape(50)
     Surface(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.onTap(onClick),
         shape = ClickableSurfaceDefaults.shape(shape),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = when { primary -> C.accent; selected -> C.surfaceHi; else -> Color(0x33FFFFFF) },
@@ -195,6 +197,14 @@ fun CenterMessage(text: String, modifier: Modifier = Modifier, action: (@Composa
 @Composable
 fun LoadingDots(modifier: Modifier = Modifier) {
     CenterMessage("Loading…", modifier)
+}
+
+/** "#1" corner badge on titles from a ranked list (IMDb Top 250). */
+@Composable
+fun RankBadge(rank: Int, modifier: Modifier = Modifier) {
+    Box(
+        modifier.clip(RoundedCornerShape(6.dp)).background(C.accent).padding(horizontal = 7.dp, vertical = 2.dp)
+    ) { Text("#$rank", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Black) }
 }
 
 /** Small yellow "IMDb 8.7" badge. */

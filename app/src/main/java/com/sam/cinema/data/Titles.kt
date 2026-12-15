@@ -24,6 +24,14 @@ object Titles {
         return (if (cut != null) dotted.substring(0, cut) else dotted).trim().trimEnd('-', '(', ' ').ifEmpty { n }
     }
 
+    /**
+     * Position in a ranked list from names like "001. The Shawshank Redemption (1994)…"
+     * (a few folders lack the dot: "083 Good Will Hunting"). Only used inside ranked categories.
+     */
+    fun rank(name: String): Int? = rankRx.find(name.trim())?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 0 }
+    fun withoutRank(name: String): String = name.trim().replaceFirst(rankRx, "")
+    private val rankRx = Regex("""^(\d{1,3})\.?\s+""")
+
     /** Year inside the first "(…)" ("2012 (2009)" → 2009), else the first year anywhere. */
     fun year(name: String): String? = Txt.yearIn(name.substring(name.indexOf('(').coerceAtLeast(0))) ?: Txt.yearIn(name)
 
