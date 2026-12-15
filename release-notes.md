@@ -1,7 +1,4 @@
-- Automatic updates: when a new version is out, Sam Cinema shows "Update now" — no USB stick needed.
-- Forward / rewind now works in all movies (e.g. Baththa); they no longer jump back to the start.
-- Continue Watching resumes where you stopped in those movies.
-- Movies that showed a black screen with no sound (e.g. Sigma) now play with picture and 5.1 sound.
-- IMDb Top 250 is now in rank order (#1 The Shawshank Redemption, #2 The Godfather…), with a #rank badge on each poster.
-- New "Updates" button on the home screen to check for a new version any time.
-- Works on Android phones and tablets too (on your home Wi-Fi): tap and swipe; in the player tap for controls, double-tap left / right to skip 10 s, drag the bar to seek.
+- Phones: movies now fill the whole screen, including the strip around the camera.
+- Phones: pinch with two fingers to zoom the movie to fill the screen; pinch in again to see the whole picture.
+- Phones: the top and bottom bars stay hidden while you browse (swipe from the edge to show them).
+- On the TV nothing changes. This update is for phone users.
